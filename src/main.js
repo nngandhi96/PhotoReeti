@@ -69,6 +69,17 @@ function formatINR(val) {
   return '₹' + Number(val).toLocaleString('en-IN');
 }
 
+// HTML Escape Helper to prevent XSS in template literals
+function escapeHtml(val) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Toast Notification
 function showToast(msg, duration = 3000) {
   state.toastMessage = msg;
@@ -98,7 +109,7 @@ function showToast(msg, duration = 3000) {
     backdrop-filter: blur(16px);
     animation: fadeIn 0.3s ease;
   `;
-  toast.innerHTML = `<i data-lucide="sparkles" style="color: var(--gold-primary); width: 18px; height: 18px;"></i> ${msg}`;
+  toast.innerHTML = `<i data-lucide="sparkles" style="color: var(--gold-primary); width: 18px; height: 18px;"></i> ${escapeHtml(msg)}`;
   document.body.appendChild(toast);
   createIcons({ icons });
 
@@ -195,7 +206,7 @@ function renderUserAuthNav() {
               : initials}
           </div>
           <div class="user-meta-col">
-            <span class="user-name-text">${displayName}</span>
+            <span class="user-name-text">${escapeHtml(displayName)}</span>
             <span class="user-role-subtag">${roleLabel}</span>
           </div>
           <i data-lucide="chevron-down" style="width: 14px; height: 14px; opacity: 0.7;"></i>
@@ -204,8 +215,8 @@ function renderUserAuthNav() {
         ${state.userDropdownOpen ? `
           <div class="user-dropdown-menu" id="user-dropdown-container">
             <div class="dropdown-user-header">
-              <div style="font-weight: 700; color: var(--gold-champagne); font-size: 0.92rem;">${displayName}</div>
-              <div class="dropdown-user-email">${state.currentUser.email}</div>
+              <div style="font-weight: 700; color: var(--gold-champagne); font-size: 0.92rem;">${escapeHtml(displayName)}</div>
+              <div class="dropdown-user-email">${escapeHtml(state.currentUser.email)}</div>
             </div>
             <button class="dropdown-item" id="dropdown-switch-role-btn">
               <i data-lucide="repeat" style="width: 16px; height: 16px; color: var(--gold-primary);"></i>
@@ -331,7 +342,7 @@ function renderSplashScreen() {
           ${state.currentUser ? `
             <span style="color: var(--gold-champagne);">
               <i data-lucide="check-circle" style="width: 15px; height: 15px; display: inline-block; vertical-align: middle; color: var(--teal-accent);"></i>
-              Signed in as <strong>${state.currentUser.fullName || state.currentUser.email}</strong>
+              Signed in as <strong>${escapeHtml(state.currentUser.fullName || state.currentUser.email)}</strong>
             </span>
           ` : `
             Already have an account? <button id="splash-auth-trigger" style="background: none; border: none; color: var(--gold-light); font-weight: 600; cursor: pointer; text-decoration: underline; font-size: 0.86rem; font-family: var(--font-body);">Sign In / Register</button>
@@ -400,7 +411,7 @@ function renderExploreScreen() {
                 type="text" 
                 id="search-input" 
                 placeholder="Search by aesthetic, gear (e.g. Leica, Hasselblad), or photographer..." 
-                value="${state.searchQuery}" 
+                value="${escapeHtml(state.searchQuery)}" 
               />
             </div>
             ${state.searchQuery ? `
@@ -733,7 +744,8 @@ function renderProfileScreen() {
 // 6. DIRECT CHAT SCREEN
 function renderChatScreen() {
   const activeChat = getActiveChat();
-  const photographer = PHOTOGRAPHERS.find(p => p.id === activeChat.photographerId) || PHOTOGRAPHERS[0];
+  const photographersList = state.photographers && state.photographers.length > 0 ? state.photographers : PHOTOGRAPHERS;
+  const photographer = photographersList.find(p => p.id === activeChat.photographerId) || photographersList[0];
 
   return `
     <div class="chat-screen-wrapper">
@@ -745,7 +757,7 @@ function renderChatScreen() {
         </div>
 
         <div>
-          ${PHOTOGRAPHERS.map(p => {
+          ${photographersList.map(p => {
             const chatThread = state.chats.find(c => c.photographerId === p.id);
             const isSelected = p.id === activeChat.photographerId;
             const lastMsg = chatThread ? chatThread.lastMessage : 'Start negotiation or ask quote...';
@@ -755,16 +767,16 @@ function renderChatScreen() {
             return `
               <div class="conversation-item ${isSelected ? 'active' : ''}" data-chat-photographer-id="${p.id}">
                 <div class="conv-avatar-box">
-                  <img src="${p.avatar}" alt="${p.name}" class="conv-avatar" />
+                  <img src="${p.avatar}" alt="${escapeHtml(p.name)}" class="conv-avatar" />
                   <div class="conv-online-dot"></div>
                 </div>
 
                 <div class="conv-info">
                   <div class="conv-top-row">
-                    <span class="conv-name">${p.name}</span>
-                    <span class="conv-time">${lastTime}</span>
+                    <span class="conv-name">${escapeHtml(p.name)}</span>
+                    <span class="conv-time">${escapeHtml(lastTime)}</span>
                   </div>
-                  <div class="conv-snippet">${lastMsg}</div>
+                  <div class="conv-snippet">${escapeHtml(lastMsg)}</div>
                 </div>
 
                 ${unread > 0 ? `<div class="conv-unread-badge">${unread}</div>` : ''}
@@ -850,11 +862,11 @@ function renderChatScreen() {
             }
 
             return `
-              <div class="chat-bubble ${m.sender}">
+              <div class="chat-bubble ${escapeHtml(m.sender)}">
                 <div class="bubble-content">
-                  ${m.text}
+                  ${escapeHtml(m.text)}
                 </div>
-                <span class="bubble-time">${m.time}</span>
+                <span class="bubble-time">${escapeHtml(m.time)}</span>
               </div>
             `;
           }).join('')}
@@ -933,21 +945,21 @@ function renderBookingsScreen() {
               <div class="booking-photographer-info">
                 <img src="${b.photographerAvatar}" alt="${b.photographerName}" class="booking-avatar" />
                 <div>
-                  <h3 style="font-family: var(--font-display); font-size: 1.15rem; font-weight: 700;">${b.serviceTitle}</h3>
-                  <div style="font-size: 0.85rem; color: var(--gold-light);">Artist: ${b.photographerName}</div>
+                  <h3 style="font-family: var(--font-display); font-size: 1.15rem; font-weight: 700;">${escapeHtml(b.serviceTitle)}</h3>
+                  <div style="font-size: 0.85rem; color: var(--gold-light);">Artist: ${escapeHtml(b.photographerName)}</div>
                   <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; margin-top: 2px;">
-                    <i data-lucide="map-pin" style="width: 12px; height: 12px; color: var(--gold-primary);"></i> ${b.location}
+                    <i data-lucide="map-pin" style="width: 12px; height: 12px; color: var(--gold-primary);"></i> ${escapeHtml(b.location)}
                     <span>•</span>
-                    <i data-lucide="calendar" style="width: 12px; height: 12px; color: var(--gold-primary);"></i> ${b.eventDate}
+                    <i data-lucide="calendar" style="width: 12px; height: 12px; color: var(--gold-primary);"></i> ${escapeHtml(b.eventDate)}
                   </div>
                 </div>
               </div>
 
               <div style="text-align: right;">
                 <span class="badge-verified" style="font-size: 0.8rem; margin-bottom: 4px;">
-                  <i data-lucide="check-circle-2" style="width: 13px; height: 13px;"></i> ${b.status}
+                  <i data-lucide="check-circle-2" style="width: 13px; height: 13px;"></i> ${escapeHtml(b.status)}
                 </span>
-                <div style="font-size: 0.78rem; color: var(--text-dim);">Booking Ref: #${b.id}</div>
+                <div style="font-size: 0.78rem; color: var(--text-dim);">Booking Ref: #${escapeHtml(b.id)}</div>
               </div>
             </div>
 
@@ -1050,7 +1062,8 @@ function renderBottomNav() {
 // 9. MODALS: BOOKING, LOCATION, LIGHTBOX
 function renderBookingModal() {
   if (!state.bookingModal.isOpen) return '';
-  const p = PHOTOGRAPHERS.find(x => x.id === state.bookingModal.photographerId) || PHOTOGRAPHERS[0];
+  const photographersList = state.photographers && state.photographers.length > 0 ? state.photographers : PHOTOGRAPHERS;
+  const p = photographersList.find(x => x.id === state.bookingModal.photographerId) || photographersList[0];
   const selectedPkg = p.packages.find(pkg => pkg.id === state.bookingModal.packageId) || p.packages[0];
   const deposit = Math.round(selectedPkg.price * 0.2);
 
@@ -1236,14 +1249,14 @@ function renderAuthModal() {
         ${state.authModal.error ? `
           <div class="auth-alert-box error">
             <i data-lucide="alert-circle" style="width: 18px; height: 18px; flex-shrink: 0; color: #ef4444;"></i>
-            <div>${state.authModal.error}</div>
+            <div>${escapeHtml(state.authModal.error)}</div>
           </div>
         ` : ''}
 
         ${state.authModal.success ? `
           <div class="auth-alert-box success">
             <i data-lucide="check-circle" style="width: 18px; height: 18px; flex-shrink: 0; color: #10b981;"></i>
-            <div>${state.authModal.success}</div>
+            <div>${escapeHtml(state.authModal.success)}</div>
           </div>
         ` : ''}
 

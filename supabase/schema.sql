@@ -88,7 +88,7 @@ CREATE TABLE bookings (
   total_amount INTEGER NOT NULL,
   deposit_paid INTEGER NOT NULL,
   balance_due INTEGER NOT NULL,
-  client_id TEXT DEFAULT 'client-guest',
+  client_id TEXT DEFAULT COALESCE(auth.uid()::text, 'client-guest'),
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -119,14 +119,28 @@ CREATE POLICY "Public read packages" ON packages FOR SELECT USING (true);
 CREATE POLICY "Public read reviews" ON reviews FOR SELECT USING (true);
 CREATE POLICY "Public read portfolio_items" ON portfolio_items FOR SELECT USING (true);
 
--- Allow public read & insert on bookings
-CREATE POLICY "Public read bookings" ON bookings FOR SELECT USING (true);
-CREATE POLICY "Public insert bookings" ON bookings FOR INSERT WITH CHECK (true);
-CREATE POLICY "Public update bookings" ON bookings FOR UPDATE USING (true);
+-- Bookings: only authenticated users can access/manage their own bookings
+CREATE POLICY "Authenticated users read own bookings"
+  ON bookings FOR SELECT
+  USING (auth.uid() IS NOT NULL AND client_id = auth.uid()::text);
 
--- Allow public read & insert on messages for real-time chat
-CREATE POLICY "Public read messages" ON messages FOR SELECT USING (true);
-CREATE POLICY "Public insert messages" ON messages FOR INSERT WITH CHECK (true);
+CREATE POLICY "Authenticated users insert own bookings"
+  ON bookings FOR INSERT
+  WITH CHECK (auth.uid() IS NOT NULL AND client_id = auth.uid()::text);
+
+CREATE POLICY "Authenticated users update own bookings"
+  ON bookings FOR UPDATE
+  USING (auth.uid() IS NOT NULL AND client_id = auth.uid()::text)
+  WITH CHECK (auth.uid() IS NOT NULL AND client_id = auth.uid()::text);
+
+-- Messages: only authenticated users can read & send real-time chat messages
+CREATE POLICY "Authenticated users read messages"
+  ON messages FOR SELECT
+  USING (auth.uid() IS NOT NULL);
+
+CREATE POLICY "Authenticated users insert messages"
+  ON messages FOR INSERT
+  WITH CHECK (auth.uid() IS NOT NULL);
 
 -- Realtime publication for chat messages and bookings
 ALTER PUBLICATION supabase_realtime ADD TABLE messages;
