@@ -264,10 +264,6 @@ function renderTopNavbar() {
       </button>
 
       <div class="nav-actions">
-        <span class="backend-status-pill ${state.isLiveBackend ? 'live' : 'mock'}" title="${state.isLiveBackend ? 'Connected to live Supabase backend' : 'Running in local demo mode. Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable live cloud sync.'}">
-          <span class="status-dot"></span>
-          <span>${state.isLiveBackend ? 'Supabase Live' : 'Supabase Ready'}</span>
-        </span>
         <button class="role-pill-badge" id="toggle-role-btn" title="Click to switch between Client and Photographer mode">
           <i data-lucide="${state.userRole === 'client' ? 'user' : 'camera'}" style="width: 14px; height: 14px;"></i>
           <span>Mode: ${state.userRole === 'client' ? 'Client' : 'Photographer'}</span>
